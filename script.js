@@ -1,10 +1,10 @@
 "use strict";
 
-/* SoyMr Música — apartado personal con Spotify (Authorization Code + PKCE).
+/* ONDA — apartado personal con Spotify (Authorization Code + PKCE).
    Sin client secret: el Client ID es público y va en config.js.
    El token vive solo en sessionStorage (se borra al cerrar la pestaña). */
 
-const CLIENT_ID = String(window.SOYMR_SPOTIFY_CLIENT_ID || "").trim();
+const CLIENT_ID = String(window.ONDA_SPOTIFY_CLIENT_ID || "").trim();
 const REDIRECT_URI = location.origin + location.pathname;
 const SCOPES = "user-top-read playlist-modify-public playlist-modify-private";
 const AUTH_URL = "https://accounts.spotify.com/authorize";
@@ -12,11 +12,11 @@ const TOKEN_URL = "https://accounts.spotify.com/api/token";
 const API_BASE = "https://api.spotify.com/v1";
 
 const KEYS = {
-  verifier: "soymr-musica-pkce-verifier",
-  state: "soymr-musica-pkce-state",
-  token: "soymr-musica-token",
-  tokenExpiry: "soymr-musica-token-expiry",
-  createdPlaylist: "soymr-musica-created-playlist"
+  verifier: "onda-pkce-verifier",
+  state: "onda-pkce-state",
+  token: "onda-token",
+  tokenExpiry: "onda-token-expiry",
+  createdPlaylist: "onda-created-playlist"
 };
 
 const els = {
@@ -209,7 +209,7 @@ async function api(path, options) {
 function friendlyError(error) {
   const status = error && error.status;
   if (status === 403) {
-    return "Tu cuenta aún no está autorizada en la app de SoyMr Música; pídele a SoyMr que te agregue 🙏";
+    return "Tu cuenta aún no está autorizada en la app de ONDA; pídele a SoyMr que te agregue 🙏";
   }
   if (status === 401) {
     return "Tu sesión de Spotify venció. Conecta tu cuenta otra vez para seguir.";
@@ -483,7 +483,7 @@ async function createMonthlyPlaylist() {
       body: {
         name,
         public: selectedVisibility() === "public",
-        description: "Mi top del mes, creado en musica.soymr.fun"
+        description: "Mi top del mes, creado en onda.soymr.fun"
       }
     });
     if (!playlist.id) throw new Error("playlist_create_failed");
