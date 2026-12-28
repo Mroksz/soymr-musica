@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ONDA | Lo más escuchado y tu top de Spotify</title>
-  <meta name="description" content="ONDA: lo más escuchado en México, las playlists de SoyMr y tu apartado personal de Spotify: tu top de canciones y artistas, y tu playlist de lo más escuchado del mes, pública o privada.">
+  <title>ONDA | Artistas más escuchados y estadísticas de Spotify</title>
+  <meta name="description" content="ONDA: página informativa con los artistas que más suenan en México, estadísticas de oyentes mensuales, canciones en tendencia y tu apartado personal de Spotify con tu top y tu playlist mensual pública o privada.">
   <link rel="canonical" href="https://onda.soymr.fun/">
   <meta name="theme-color" content="#0b0f0c">
   <meta property="og:type" content="website">
   <meta property="og:title" content="ONDA">
-  <meta property="og:description" content="ONDA: lo más escuchado, lo que escucha SoyMr y tu top personal de Spotify.">
+  <meta property="og:description" content="Los artistas que más suenan en México, con estadísticas, y tu top personal de Spotify.">
   <meta property="og:url" content="https://onda.soymr.fun/">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://i.scdn.co https://*.scdn.co; connect-src 'self' https://accounts.spotify.com https://api.spotify.com; frame-src https://open.spotify.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=20261228-2">
+  <link rel="stylesheet" href="styles.css?v=20261228-3">
 </head>
 <body>
   <header class="topbar">
@@ -23,8 +23,8 @@
       <span><strong>ONDA</strong></span>
     </a>
     <nav class="nav" aria-label="Secciones">
-      <a href="#general">Lo más escuchado</a>
-      <a href="#soymr">SoyMr</a>
+      <a href="#general">Estadísticas</a>
+      <a href="#canciones">Canciones</a>
       <a href="#personal">Mi Spotify</a>
     </nav>
     <button id="headerConnectBtn" class="btn btn-green btn-small" type="button">Conectar Spotify</button>
@@ -32,12 +32,17 @@
 
   <main id="inicio">
     <section class="hero">
-      <p class="eyebrow">🎧 ONDA · onda.soymr.fun</p>
-      <h1>Lo que suena,<br><span>lo que escuchas tú.</span></h1>
-      <p class="hero-copy">En ONDA mira lo más escuchado en México y las playlists de SoyMr sin iniciar sesión. Y si conectas tu Spotify, aquí ves tu top personal y puedes guardar <strong>lo más escuchado de tu mes</strong> en una playlist pública o privada.</p>
+      <p class="eyebrow">📊 ONDA · onda.soymr.fun</p>
+      <h1>Lo que México<br><span>está escuchando.</span></h1>
+      <p class="hero-copy">Página informativa con los artistas que más suenan en México y sus estadísticas. Y si conectas tu Spotify, ves <strong>tus propias estadísticas</strong> y puedes generar la playlist de <strong>lo más escuchado de tu mes</strong>, pública o privada.</p>
       <div class="hero-actions">
-        <a class="btn btn-green" href="#personal">Ver mi top</a>
-        <a class="btn btn-ghost" href="#general">Lo más escuchado</a>
+        <a class="btn btn-green" href="#general">Ver estadísticas</a>
+        <a class="btn btn-ghost" href="#personal">Mi Spotify</a>
+      </div>
+      <div class="hero-stats" aria-label="Datos destacados">
+        <span><strong>15</strong> artistas en el ranking</span>
+        <span><strong>674.2 M</strong> oyentes mensuales globales combinados</span>
+        <span><strong>8 de 15</strong> son regional mexicano</span>
       </div>
       <p class="hero-note">Sin registro en ONDA: tu sesión de Spotify se queda en tu navegador y se borra al cerrar la pestaña.</p>
     </section>
@@ -45,15 +50,147 @@
     <section id="general" class="section" aria-labelledby="generalTitle">
       <div class="section-head">
         <p class="eyebrow">🌎 General · sin login</p>
-        <h2 id="generalTitle">Lo más escuchado</h2>
-        <p>Las listas oficiales de Spotify para México, actualizadas por Spotify. Dale play aquí mismo o ábrelas en la app.</p>
+        <h2 id="generalTitle">Artistas que más suenan en México</h2>
+        <p>Ranking informativo de los artistas en tendencia en México, ordenados por <strong>oyentes mensuales globales en Spotify</strong> (la cifra que publica Spotify por artista; no es solo de México). Datos consultados el 28 de diciembre de 2026.</p>
       </div>
 
-      <div class="tabs" role="tablist" aria-label="Listas de lo más escuchado en México">
+      <div class="stat-grid" aria-label="Estadísticas resumen">
+        <article class="stat-card"><p class="stat-value">674,196,200</p><p class="stat-label">Oyentes mensuales globales combinados de los 15</p></article>
+        <article class="stat-card"><p class="stat-value">44.9 M</p><p class="stat-label">Promedio por artista (44,946,413)</p></article>
+        <article class="stat-card"><p class="stat-value">93.1 M</p><p class="stat-label">Bad Bunny, el #1 del ranking</p></article>
+        <article class="stat-card"><p class="stat-value">53%</p><p class="stat-label">Del ranking es regional mexicano (8 de 15)</p></article>
+      </div>
+
+      <article class="genre-chart" aria-labelledby="genreTitle">
+        <h3 id="genreTitle">¿Qué género manda?</h3>
+        <p class="genre-note">Participación en los oyentes mensuales globales combinados del ranking, según la clasificación de ONDA.</p>
+        <div class="genre-row"><span>🤠 Regional mexicano <small>8 artistas</small></span><div class="genre-bar"><span class="bar-regional w-42-3"></span></div><strong>42.3%</strong></div>
+        <div class="genre-row"><span>🔥 Urbano <small>5 artistas</small></span><div class="genre-bar"><span class="bar-urbano w-41-8"></span></div><strong>41.8%</strong></div>
+        <div class="genre-row"><span>🎤 Pop / otros <small>2 artistas</small></span><div class="genre-bar"><span class="bar-pop w-15-9"></span></div><strong>15.9%</strong></div>
+        <p class="genre-note">Regional mexicano: Fuerza Regida, Peso Pluma, Grupo Frontera, Neton Vega, Junior H, Natanael Cano, Tito Double P e Ivan Cornejo. Urbano: Bad Bunny, KAROL G, Anuel AA, Feid y Bizarrap. Pop/otros: Shakira y Luis Miguel.</p>
+      </article>
+
+      <h3 class="sub-title">🏆 Ranking por oyentes mensuales globales</h3>
+      <ol class="rank-list">
+        <li class="rank-row">
+          <span class="rank-pos" aria-label="Puesto 1">🥇</span>
+          <div class="rank-main">
+            <div class="rank-line"><a class="rank-name" href="https://open.spotify.com/artist/4q3ewBCX7sLwd24euuV69X" target="_blank" rel="noopener noreferrer">Bad Bunny</a><span class="genre-tag">Urbano</span><span class="rank-num">93,108,475<small> oyentes/mes</small></span></div>
+            <div class="rank-bar" role="img" aria-label="Bad Bunny: 93,108,475 oyentes mensuales globales"><span class="w-100-0"></span></div>
+          </div>
+        </li>
+        <li class="rank-row">
+          <span class="rank-pos" aria-label="Puesto 2">🥈</span>
+          <div class="rank-main">
+            <div class="rank-line"><a class="rank-name" href="https://open.spotify.com/artist/0EmeFodog0BfCgMzAIvKQp" target="_blank" rel="noopener noreferrer">Shakira</a><span class="genre-tag">Pop / otros</span><span class="rank-num">79,139,488<small> oyentes/mes</small></span></div>
+            <div class="rank-bar" role="img" aria-label="Shakira: 79,139,488 oyentes mensuales globales"><span class="w-85-0"></span></div>
+          </div>
+        </li>
+        <li class="rank-row">
+          <span class="rank-pos" aria-label="Puesto 3">🥉</span>
+          <div class="rank-main">
+            <div class="rank-line"><a class="rank-name" href="https://open.spotify.com/artist/790FomKkXshlbRYZFtlgla" target="_blank" rel="noopener noreferrer">KAROL G</a><span class="genre-tag">Urbano</span><span class="rank-num">72,933,346<small> oyentes/mes</small></span></div>
+            <div class="rank-bar" role="img" aria-label="KAROL G: 72,933,346 oyentes mensuales globales"><span class="w-78-3"></span></div>
+          </div>
+        </li>
+        <li class="rank-row">
+          <span class="rank-pos" aria-label="Puesto 4">4</span>
+          <div class="rank-main">
+            <div class="rank-line"><a class="rank-name" href="https://open.spotify.com/artist/0ys2OFYzWYB5hRDLCsBqxt" target="_blank" rel="noopener noreferrer">Fuerza Regida</a><span class="genre-tag">Regional mexicano</span><span class="rank-num">60,488,832<small> oyentes/mes</small></span></div>
+            <div class="rank-bar" role="img" aria-label="Fuerza Regida: 60,488,832 oyentes mensuales globales"><span class="w-65-0"></span></div>
+          </div>
+        </li>
+        <li class="rank-row">
+          <span class="rank-pos" aria-label="Puesto 5">5</span>
+          <div class="rank-main">
+            <div class="rank-line"><a class="rank-name" href="https://open.spotify.com/artist/2R21vXR83lH98kGeO99Y66" target="_blank" rel="noopener noreferrer">Anuel AA</a><span class="genre-tag">Urbano</span><span class="rank-num">53,171,748<small> oyentes/mes</small></span></div>
+            <div class="rank-bar" role="img" aria-label="Anuel AA: 53,171,748 oyentes mensuales globales"><span class="w-57-1"></span></div>
+          </div>
+        </li>
+        <li class="rank-row">
+          <span class="rank-pos" aria-label="Puesto 6">6</span>
+          <div class="rank-main">
+            <div class="rank-line"><a class="rank-name" href="https://open.spotify.com/artist/12GqGscKJx3aE4t07u7eVZ" target="_blank" rel="noopener noreferrer">Peso Pluma</a><span class="genre-tag">Regional mexicano</span><span class="rank-num">45,810,147<small> oyentes/mes</small></span></div>
+            <div class="rank-bar" role="img" aria-label="Peso Pluma: 45,810,147 oyentes mensuales globales"><span class="w-49-2"></span></div>
+          </div>
+        </li>
+        <li class="rank-row">
+          <span class="rank-pos" aria-label="Puesto 7">7</span>
+          <div class="rank-main">
+            <div class="rank-line"><a class="rank-name" href="https://open.spotify.com/artist/6XkjpgcEsYab502Vr1bBeW" target="_blank" rel="noopener noreferrer">Grupo Frontera</a><span class="genre-tag">Regional mexicano</span><span class="rank-num">43,219,443<small> oyentes/mes</small></span></div>
+            <div class="rank-bar" role="img" aria-label="Grupo Frontera: 43,219,443 oyentes mensuales globales"><span class="w-46-4"></span></div>
+          </div>
+        </li>
+        <li class="rank-row">
+          <span class="rank-pos" aria-label="Puesto 8">8</span>
+          <div class="rank-main">
+            <div class="rank-line"><a class="rank-name" href="https://open.spotify.com/artist/2LRoIwlKmHjgvigdNGBHNo" target="_blank" rel="noopener noreferrer">Feid</a><span class="genre-tag">Urbano</span><span class="rank-num">37,435,987<small> oyentes/mes</small></span></div>
+            <div class="rank-bar" role="img" aria-label="Feid: 37,435,987 oyentes mensuales globales"><span class="w-40-2"></span></div>
+          </div>
+        </li>
+        <li class="rank-row">
+          <span class="rank-pos" aria-label="Puesto 9">9</span>
+          <div class="rank-main">
+            <div class="rank-line"><a class="rank-name" href="https://open.spotify.com/artist/6pV5zH2LzjOUHaAvENdMMa" target="_blank" rel="noopener noreferrer">Neton Vega</a><span class="genre-tag">Regional mexicano</span><span class="rank-num">36,066,376<small> oyentes/mes</small></span></div>
+            <div class="rank-bar" role="img" aria-label="Neton Vega: 36,066,376 oyentes mensuales globales"><span class="w-38-7"></span></div>
+          </div>
+        </li>
+        <li class="rank-row">
+          <span class="rank-pos" aria-label="Puesto 10">10</span>
+          <div class="rank-main">
+            <div class="rank-line"><a class="rank-name" href="https://open.spotify.com/artist/7Gi6gjaWy3DxyilpF1a8Is" target="_blank" rel="noopener noreferrer">Junior H</a><span class="genre-tag">Regional mexicano</span><span class="rank-num">31,831,006<small> oyentes/mes</small></span></div>
+            <div class="rank-bar" role="img" aria-label="Junior H: 31,831,006 oyentes mensuales globales"><span class="w-34-2"></span></div>
+          </div>
+        </li>
+        <li class="rank-row">
+          <span class="rank-pos" aria-label="Puesto 11">11</span>
+          <div class="rank-main">
+            <div class="rank-line"><a class="rank-name" href="https://open.spotify.com/artist/0elWFr7TW8piilVRYJUe4P" target="_blank" rel="noopener noreferrer">Natanael Cano</a><span class="genre-tag">Regional mexicano</span><span class="rank-num">28,875,316<small> oyentes/mes</small></span></div>
+            <div class="rank-bar" role="img" aria-label="Natanael Cano: 28,875,316 oyentes mensuales globales"><span class="w-31-0"></span></div>
+          </div>
+        </li>
+        <li class="rank-row">
+          <span class="rank-pos" aria-label="Puesto 12">12</span>
+          <div class="rank-main">
+            <div class="rank-line"><a class="rank-name" href="https://open.spotify.com/artist/5eumcnUkdmGvkvcsx1WFNG" target="_blank" rel="noopener noreferrer">Tito Double P</a><span class="genre-tag">Regional mexicano</span><span class="rank-num">28,745,405<small> oyentes/mes</small></span></div>
+            <div class="rank-bar" role="img" aria-label="Tito Double P: 28,745,405 oyentes mensuales globales"><span class="w-30-9"></span></div>
+          </div>
+        </li>
+        <li class="rank-row">
+          <span class="rank-pos" aria-label="Puesto 13">13</span>
+          <div class="rank-main">
+            <div class="rank-line"><a class="rank-name" href="https://open.spotify.com/artist/2nszmSgqreHSdJA3zWPyrW" target="_blank" rel="noopener noreferrer">Luis Miguel</a><span class="genre-tag">Pop / otros</span><span class="rank-num">28,347,672<small> oyentes/mes</small></span></div>
+            <div class="rank-bar" role="img" aria-label="Luis Miguel: 28,347,672 oyentes mensuales globales"><span class="w-30-4"></span></div>
+          </div>
+        </li>
+        <li class="rank-row">
+          <span class="rank-pos" aria-label="Puesto 14">14</span>
+          <div class="rank-main">
+            <div class="rank-line"><a class="rank-name" href="https://open.spotify.com/artist/716NhGYqD1jl2wI1Qkgq36" target="_blank" rel="noopener noreferrer">Bizarrap</a><span class="genre-tag">Urbano</span><span class="rank-num">24,976,208<small> oyentes/mes</small></span></div>
+            <div class="rank-bar" role="img" aria-label="Bizarrap: 24,976,208 oyentes mensuales globales"><span class="w-26-8"></span></div>
+          </div>
+        </li>
+        <li class="rank-row">
+          <span class="rank-pos" aria-label="Puesto 15">15</span>
+          <div class="rank-main">
+            <div class="rank-line"><a class="rank-name" href="https://open.spotify.com/artist/6PH3FLQAxtqYy46Zv08bpV" target="_blank" rel="noopener noreferrer">Ivan Cornejo</a><span class="genre-tag">Regional mexicano</span><span class="rank-num">10,046,751<small> oyentes/mes</small></span></div>
+            <div class="rank-bar" role="img" aria-label="Ivan Cornejo: 10,046,751 oyentes mensuales globales"><span class="w-10-8"></span></div>
+          </div>
+        </li>
+      </ol>
+      <p class="source-note">Fuente: oyentes mensuales globales publicados por Spotify en el perfil de cada artista, consultados el 28 de diciembre de 2026. La selección reúne a los artistas que encabezan las listas de México; la cifra de oyentes es mundial, no solo mexicana, y cambia con el tiempo.</p>
+    </section>
+
+    <section id="canciones" class="section" aria-labelledby="songsTitle">
+      <div class="section-head">
+        <p class="eyebrow">🎶 Canciones</p>
+        <h2 id="songsTitle">Canciones que suenan en México</h2>
+        <p>Las listas oficiales de Spotify para México, actualizadas por Spotify. Dale play aquí mismo o ábrelas en la app.</p>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Listas de canciones en México">
         <button class="tab is-active" type="button" role="tab" aria-selected="true" data-chart-tab="top-mexico">🇲🇽 Top México</button>
         <button class="tab" type="button" role="tab" aria-selected="false" data-chart-tab="exitos-mexico">🔥 Éxitos México</button>
       </div>
-
       <article class="chart-panel is-active" data-chart-panel="top-mexico">
         <div class="chart-copy">
           <h3>Top México</h3>
@@ -62,7 +199,6 @@
         </div>
         <iframe title="Top México en Spotify" src="https://open.spotify.com/embed/playlist/37i9dQZF1DWZKpHIbfDI1i?utm_source=generator&amp;theme=0" width="100%" height="520" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
       </article>
-
       <article class="chart-panel" data-chart-panel="exitos-mexico" hidden>
         <div class="chart-copy">
           <h3>Éxitos México</h3>
@@ -73,46 +209,39 @@
       </article>
     </section>
 
-    <section id="soymr" class="section" aria-labelledby="soymrTitle">
-      <div class="section-head">
-        <p class="eyebrow">💜 De la casa</p>
-        <h2 id="soymrTitle">Lo que escucha SoyMr</h2>
-        <p>Dos playlists armadas por SoyMr: electro/tech house para prenderte y los esenciales de Post Malone.</p>
-      </div>
-      <div class="playlist-grid">
-        <article class="playlist-card">
-          <h3>⚡ This is Electro — mejorada</h3>
-          <p>Electro y tech house, versión mejorada y editable.</p>
-          <iframe title="This is Electro — mejorada en Spotify" src="https://open.spotify.com/embed/playlist/4YgdiKSy2eS6ajlU7ntlj8?utm_source=generator&amp;theme=0" width="100%" height="380" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
-          <a class="text-link" href="https://open.spotify.com/playlist/4YgdiKSy2eS6ajlU7ntlj8" target="_blank" rel="noopener noreferrer">Abrir en Spotify ↗</a>
-        </article>
-        <article class="playlist-card">
-          <h3>🌻 Post Malone — esenciales</h3>
-          <p>Las imprescindibles de Post Malone en una sola lista.</p>
-          <iframe title="Post Malone — esenciales en Spotify" src="https://open.spotify.com/embed/playlist/6zW1rJ7RJ3AXdePw82iqBt?utm_source=generator&amp;theme=0" width="100%" height="380" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
-          <a class="text-link" href="https://open.spotify.com/playlist/6zW1rJ7RJ3AXdePw82iqBt" target="_blank" rel="noopener noreferrer">Abrir en Spotify ↗</a>
-        </article>
-      </div>
-    </section>
-
     <section id="personal" class="section personal" aria-labelledby="personalTitle">
       <div class="section-head">
         <p class="eyebrow">🎵 Tu apartado</p>
         <h2 id="personalTitle">Mi Spotify</h2>
-        <p>Conecta tu cuenta para ver tus canciones y artistas más escuchados, y crear tu playlist del mes.</p>
+        <p>Conecta tu cuenta para ver tus estadísticas: tu artista y canción #1, tu género dominante y tu top completo. Y genera tu playlist del mes.</p>
       </div>
 
       <div id="personalNotice" class="notice" role="status" aria-live="polite" hidden></div>
 
       <div id="disconnectedView" class="connect-card">
         <div>
-          <h3>Tu top, sin vueltas</h3>
+          <h3>Tus estadísticas, sin vueltas</h3>
           <ul class="check-list">
+            <li>Artista #1, canción #1, género dominante y más, según el periodo que elijas.</li>
             <li>Top de canciones y artistas: 4 semanas, 6 meses o todo el tiempo.</li>
             <li>Playlist «Lo más escuchado» de tu mes, pública o privada, creada en tu cuenta.</li>
             <li>Solo pedimos permiso para leer tu top y crear esa playlist. Nada más.</li>
           </ul>
-          <p class="honest-note">⚠️ Por ahora Spotify limita esta app a pocas cuentas autorizadas. Si tu cuenta aún no está autorizada, pídele a SoyMr que te agregue.</p>
+          <p class="honest-note">⚠️ Spotify limita la app de ONDA a 5 cuentas autorizadas. Si la tuya aún no está, pídele a SoyMr que te agregue… o entra con tu propio Client ID aquí abajo, así cualquier usuario puede conectar.</p>
+          <details class="advanced">
+            <summary>¿No estás autorizado? Usa tu propio Client ID</summary>
+            <ol class="steps">
+              <li>Entra a <a class="text-link" href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">developer.spotify.com/dashboard</a> con tu cuenta Spotify (necesitas Premium) y crea una app gratis.</li>
+              <li>En la app, registra este Redirect URI exacto: <code>https://onda.soymr.fun/</code></li>
+              <li>Copia el <strong>Client ID</strong> de tu app (nunca el Client Secret) y pégalo aquí.</li>
+            </ol>
+            <label class="client-id-label" for="customClientId">Tu Client ID</label>
+            <div class="client-id-row">
+              <input id="customClientId" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="Pega tu Client ID">
+              <button id="customConnectBtn" class="btn btn-ghost" type="button">Conectar con mi Client ID</button>
+            </div>
+            <p class="advanced-note">Tu Client ID se guarda solo en esta pestaña (sessionStorage) y se usa directo con Spotify; nunca se manda a ningún servidor de ONDA.</p>
+          </details>
         </div>
         <button id="connectBtn" class="btn btn-green btn-big" type="button">Conectar con Spotify</button>
       </div>
@@ -136,6 +265,9 @@
           </div>
         </div>
 
+        <h3 class="sub-title">📊 Tus estadísticas</h3>
+        <div class="stat-grid" id="personalStats" aria-label="Tus estadísticas de Spotify"></div>
+
         <div id="genresWrap" hidden>
           <h3 class="sub-title">Tus géneros de cabecera</h3>
           <div id="genres" class="chips"></div>
@@ -153,13 +285,11 @@
           <p class="eyebrow">📅 Playlist mensual</p>
           <h3 id="monthlyTitle">Lo más escuchado de tu mes</h3>
           <p id="monthlyCopy">Guardamos tus canciones más escuchadas de las últimas 4 semanas en una playlist nueva de tu cuenta.</p>
-
           <fieldset class="visibility">
             <legend>¿Cómo quieres la playlist?</legend>
             <label><input type="radio" name="playlistVisibility" value="public" checked> 🌎 Pública <span>cualquiera con el enlace puede verla</span></label>
             <label><input type="radio" name="playlistVisibility" value="private"> 🔒 Privada <span>solo tú la ves</span></label>
           </fieldset>
-
           <div id="playlistConfirm" class="confirm-box" hidden>
             <p id="playlistConfirmText"></p>
             <div class="confirm-actions">
@@ -167,11 +297,18 @@
               <button id="cancelCreateBtn" class="btn btn-ghost" type="button">Cancelar</button>
             </div>
           </div>
-
           <button id="createPlaylistBtn" class="btn btn-green btn-big" type="button">Crear mi playlist del mes</button>
           <p id="playlistStatus" class="playlist-status" role="status" aria-live="polite"></p>
         </article>
       </div>
+    </section>
+
+    <section class="section soymr-mini" aria-labelledby="soymrTitle">
+      <h2 id="soymrTitle">💜 Lo que escucha SoyMr</h2>
+      <p>Dos playlists de la casa:
+        <a class="text-link" href="https://open.spotify.com/playlist/4YgdiKSy2eS6ajlU7ntlj8" target="_blank" rel="noopener noreferrer">⚡ This is Electro — mejorada ↗</a> ·
+        <a class="text-link" href="https://open.spotify.com/playlist/6zW1rJ7RJ3AXdePw82iqBt" target="_blank" rel="noopener noreferrer">🌻 Post Malone — esenciales ↗</a>
+      </p>
     </section>
   </main>
 
@@ -180,7 +317,7 @@
     <p>Esta página no guarda tu cuenta ni tu música en ningún servidor de ONDA: todo se pide directo a Spotify desde tu navegador. Spotify y sus portadas pertenecen a sus respectivos dueños.</p>
   </footer>
 
-  <script src="config.js?v=20261228-2"></script>
-  <script src="script.js?v=20261228-2"></script>
+  <script src="config.js?v=20261228-3"></script>
+  <script src="script.js?v=20261228-3"></script>
 </body>
 </html>

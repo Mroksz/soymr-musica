@@ -3,7 +3,7 @@
 ONDA es la plataforma de música de SoyMr: lo más escuchado en México, las playlists de SoyMr y un apartado personal donde cada usuario conecta su Spotify, ve su top y crea su playlist de lo más escuchado del mes (pública o privada).
 
 - **Sitio:** https://onda.soymr.fun (repo `Mroksz/soymr-musica`, GitHub Pages)
-- **Stack:** HTML/CSS/JS propios, sin frameworks. Anti-caché `20261228-2`.
+- **Stack:** HTML/CSS/JS propios, sin frameworks. Anti-caché `20261228-3`.
 
 ## Qué trae
 
@@ -62,3 +62,9 @@ Spotify limita las apps nuevas a **5 cuentas** (el dueño + 4 invitados). Para q
 | `config.js` | Client ID público (llenar antes de publicar el login) |
 | `logo.svg` | Logo/favicon |
 | `CNAME` | Dominio personalizado para GitHub Pages |
+
+## Estadísticas y Client ID propio
+
+La portada es informativa: ranking de artistas que suenan en México ordenado por oyentes mensuales **globales** de Spotify (datos del 28 de diciembre de 2026, con fuente y fecha en la página), estadísticas resumen y gráfica por género. Al conectar, el apartado personal muestra tarjetas de estadísticas (artista/canción #1, género dominante, duración promedio, % explícito) además del top y la playlist mensual pública o privada.
+
+La app de ONDA está limitada por Spotify a 5 cuentas autorizadas. Cualquier otro usuario puede entrar con su propio Client ID desde la opción avanzada de la página: crear una app gratis en developer.spotify.com/dashboard (requiere Premium), registrar el redirect `https://onda.soymr.fun/` y pegar su Client ID (solo se guarda en sessionStorage de su pestaña).

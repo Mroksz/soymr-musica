@@ -16,7 +16,9 @@ const KEYS = {
   state: "onda-pkce-state",
   token: "onda-token",
   tokenExpiry: "onda-token-expiry",
-  createdPlaylist: "onda-created-playlist"
+  createdPlaylist: "onda-created-playlist",
+  customClientId: "onda-custom-client-id",
+  loginClientId: "onda-login-client-id"
 };
 
 const els = {
@@ -24,6 +26,9 @@ const els = {
   disconnected: document.getElementById("disconnectedView"),
   connected: document.getElementById("connectedView"),
   connectBtn: document.getElementById("connectBtn"),
+  customClientId: document.getElementById("customClientId"),
+  customConnectBtn: document.getElementById("customConnectBtn"),
+  personalStats: document.getElementById("personalStats"),
   headerConnectBtn: document.getElementById("headerConnectBtn"),
   logoutBtn: document.getElementById("logoutBtn"),
   profilePhoto: document.getElementById("profilePhoto"),
@@ -118,18 +123,24 @@ async function codeChallenge(verifier) {
   return base64Url(digest);
 }
 
-async function startLogin() {
-  if (!CLIENT_ID) {
+function validClientId(value) {
+  return /^[A-Za-z0-9]{20,40}$/.test(String(value || "").trim());
+}
+
+async function startLogin(clientId) {
+  const useClientId = String(clientId || CLIENT_ID || "").trim();
+  if (!validClientId(useClientId)) {
     showNotice("La conexión con Spotify todavía se está configurando. Vuelve en un rato 🎧", true);
     document.getElementById("personal").scrollIntoView({ behavior: "smooth" });
     return;
   }
+  sessionStorage.setItem(KEYS.loginClientId, useClientId);
   const verifier = randomString(96);
   const state = randomString(32);
   sessionStorage.setItem(KEYS.verifier, verifier);
   sessionStorage.setItem(KEYS.state, state);
   const params = new URLSearchParams({
-    client_id: CLIENT_ID,
+    client_id: useClientId,
     response_type: "code",
     redirect_uri: REDIRECT_URI,
     scope: SCOPES,
@@ -164,7 +175,7 @@ async function exchangeCode(code) {
     grant_type: "authorization_code",
     code,
     redirect_uri: REDIRECT_URI,
-    client_id: CLIENT_ID,
+    client_id: sessionStorage.getItem(KEYS.loginClientId) || CLIENT_ID,
     code_verifier: verifier
   });
   const response = await fetch(TOKEN_URL, {
@@ -209,7 +220,7 @@ async function api(path, options) {
 function friendlyError(error) {
   const status = error && error.status;
   if (status === 403) {
-    return "Tu cuenta aún no está autorizada en la app de ONDA; pídele a SoyMr que te agregue 🙏";
+    return "Tu cuenta aún no está autorizada en la app de ONDA (Spotify la limita a 5 cuentas). Pídele a SoyMr que te agregue, o entra con tu propio Client ID en la opción avanzada de abajo 🙏";
   }
   if (status === 401) {
     return "Tu sesión de Spotify venció. Conecta tu cuenta otra vez para seguir.";
@@ -318,7 +329,7 @@ function renderArtists(artists) {
   });
 }
 
-function renderGenres(artists) {
+function genreCounts(artists) {
   const counts = new Map();
   for (const artist of artists) {
     if (!Array.isArray(artist.genres)) continue;
@@ -327,7 +338,11 @@ function renderGenres(artists) {
       if (clean) counts.set(clean, (counts.get(clean) || 0) + 1);
     }
   }
-  const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+}
+
+function renderGenres(artists) {
+  const top = genreCounts(artists).slice(0, 8);
   els.genres.replaceChildren();
   els.genresWrap.hidden = top.length === 0;
   for (const [genre] of top) {
@@ -335,6 +350,55 @@ function renderGenres(artists) {
     chip.className = "chip";
     chip.textContent = genre;
     els.genres.append(chip);
+  }
+}
+
+function formatDuration(ms) {
+  const totalSeconds = Math.round(Number(ms || 0) / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = String(totalSeconds % 60).padStart(2, "0");
+  return minutes + ":" + seconds;
+}
+
+function personalStats(tracks, artists) {
+  const durations = tracks.map((t) => Number(t && t.duration_ms)).filter((n) => n > 0);
+  const explicitKnown = tracks.filter((t) => t && typeof t.explicit === "boolean");
+  const genres = genreCounts(artists);
+  return {
+    topArtist: artists.length ? (artists[0].name || "—") : "—",
+    topTrack: tracks.length ? (tracks[0].name || "—") : "—",
+    topGenre: genres.length ? genres[0][0] : "—",
+    avgDuration: durations.length ? formatDuration(durations.reduce((a, b) => a + b, 0) / durations.length) : "—",
+    explicitPct: explicitKnown.length
+      ? Math.round((explicitKnown.filter((t) => t.explicit).length / explicitKnown.length) * 100) + "%"
+      : "—",
+    counts: tracks.length + " canciones · " + artists.length + " artistas"
+  };
+}
+
+function renderPersonalStats(tracks, artists) {
+  if (!els.personalStats) return;
+  const stats = personalStats(tracks, artists);
+  const cards = [
+    ["⭐ Tu artista #1", stats.topArtist],
+    ["🔥 Tu canción #1", stats.topTrack],
+    ["🎧 Género dominante", stats.topGenre],
+    ["⏱️ Duración promedio de tu top", stats.avgDuration],
+    ["🅴 Canciones explícitas en tu top", stats.explicitPct],
+    ["📚 En tu top", stats.counts]
+  ];
+  els.personalStats.replaceChildren();
+  for (const [label, value] of cards) {
+    const card = document.createElement("article");
+    card.className = "stat-card";
+    const v = document.createElement("p");
+    v.className = "stat-value";
+    v.textContent = value;
+    const l = document.createElement("p");
+    l.className = "stat-label";
+    l.textContent = label;
+    card.append(v, l);
+    els.personalStats.append(card);
   }
 }
 
@@ -351,10 +415,12 @@ async function loadTop() {
     api("/me/top/tracks?time_range=" + currentRange + "&limit=20"),
     api("/me/top/artists?time_range=" + currentRange + "&limit=20")
   ]);
-  renderTracks(Array.isArray(tracksData.items) ? tracksData.items : []);
+  const tracks = Array.isArray(tracksData.items) ? tracksData.items : [];
   const artists = Array.isArray(artistsData.items) ? artistsData.items : [];
+  renderTracks(tracks);
   renderArtists(artists);
   renderGenres(artists);
+  renderPersonalStats(tracks, artists);
 }
 
 async function loadPersonal() {
@@ -556,6 +622,20 @@ document.querySelectorAll("[data-range]").forEach((tab) => {
 });
 
 els.connectBtn.addEventListener("click", () => { startLogin(); });
+if (els.customConnectBtn) {
+  const savedCustom = sessionStorage.getItem(KEYS.customClientId) || "";
+  if (savedCustom && els.customClientId) els.customClientId.value = savedCustom;
+  els.customConnectBtn.addEventListener("click", () => {
+    const custom = String(els.customClientId.value || "").trim();
+    if (!validClientId(custom)) {
+      showNotice("Ese Client ID no se ve válido: debe ser alfanumérico, de 20 a 40 caracteres. Revisa que copiaste el Client ID y no el Client Secret.", true);
+      els.customClientId.focus();
+      return;
+    }
+    sessionStorage.setItem(KEYS.customClientId, custom);
+    startLogin(custom);
+  });
+}
 els.headerConnectBtn.addEventListener("click", () => {
   if (getToken()) {
     document.getElementById("personal").scrollIntoView({ behavior: "smooth" });
