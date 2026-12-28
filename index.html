@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="es-419">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SoyMr Música | Lo más escuchado y tu top de Spotify</title>
+  <meta name="description" content="Lo más escuchado en México, las playlists de SoyMr y tu apartado personal de Spotify: tu top de canciones y artistas, y tu playlist de lo más escuchado del mes, pública o privada.">
+  <link rel="canonical" href="https://musica.soymr.fun/">
+  <meta name="theme-color" content="#0b0f0c">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SoyMr Música">
+  <meta property="og:description" content="Lo más escuchado, lo que escucha SoyMr y tu top personal de Spotify.">
+  <meta property="og:url" content="https://musica.soymr.fun/">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://i.scdn.co https://*.scdn.co; connect-src 'self' https://accounts.spotify.com https://api.spotify.com; frame-src https://open.spotify.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css?v=20261228-1">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#inicio" aria-label="SoyMr Música, inicio">
+      <img src="logo.svg" alt="" width="38" height="38">
+      <span>SoyMr <strong>Música</strong></span>
+    </a>
+    <nav class="nav" aria-label="Secciones">
+      <a href="#general">Lo más escuchado</a>
+      <a href="#soymr">SoyMr</a>
+      <a href="#personal">Mi Spotify</a>
+    </nav>
+    <button id="headerConnectBtn" class="btn btn-green btn-small" type="button">Conectar Spotify</button>
+  </header>
+
+  <main id="inicio">
+    <section class="hero">
+      <p class="eyebrow">🎧 musica.soymr.fun</p>
+      <h1>Lo que suena,<br><span>lo que escuchas tú.</span></h1>
+      <p class="hero-copy">Mira lo más escuchado en México y las playlists de SoyMr sin iniciar sesión. Y si conectas tu Spotify, aquí ves tu top personal y puedes guardar <strong>lo más escuchado de tu mes</strong> en una playlist pública o privada.</p>
+      <div class="hero-actions">
+        <a class="btn btn-green" href="#personal">Ver mi top</a>
+        <a class="btn btn-ghost" href="#general">Lo más escuchado</a>
+      </div>
+      <p class="hero-note">Sin registro en SoyMr: tu sesión de Spotify se queda en tu navegador y se borra al cerrar la pestaña.</p>
+    </section>
+
+    <section id="general" class="section" aria-labelledby="generalTitle">
+      <div class="section-head">
+        <p class="eyebrow">🌎 General · sin login</p>
+        <h2 id="generalTitle">Lo más escuchado</h2>
+        <p>Las listas oficiales de Spotify para México, actualizadas por Spotify. Dale play aquí mismo o ábrelas en la app.</p>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Listas de lo más escuchado en México">
+        <button class="tab is-active" type="button" role="tab" aria-selected="true" data-chart-tab="top-mexico">🇲🇽 Top México</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-chart-tab="exitos-mexico">🔥 Éxitos México</button>
+      </div>
+
+      <article class="chart-panel is-active" data-chart-panel="top-mexico">
+        <div class="chart-copy">
+          <h3>Top México</h3>
+          <p>Lo que más se está reproduciendo en México en Spotify.</p>
+          <a class="text-link" href="https://open.spotify.com/playlist/37i9dQZF1DWZKpHIbfDI1i" target="_blank" rel="noopener noreferrer">Abrir en Spotify ↗</a>
+        </div>
+        <iframe title="Top México en Spotify" src="https://open.spotify.com/embed/playlist/37i9dQZF1DWZKpHIbfDI1i?utm_source=generator&amp;theme=0" width="100%" height="520" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
+      </article>
+
+      <article class="chart-panel" data-chart-panel="exitos-mexico" hidden>
+        <div class="chart-copy">
+          <h3>Éxitos México</h3>
+          <p>Los éxitos del momento en México, seleccionados por Spotify.</p>
+          <a class="text-link" href="https://open.spotify.com/playlist/37i9dQZF1DX5BAPG29mHS8" target="_blank" rel="noopener noreferrer">Abrir en Spotify ↗</a>
+        </div>
+        <iframe title="Éxitos México en Spotify" src="https://open.spotify.com/embed/playlist/37i9dQZF1DX5BAPG29mHS8?utm_source=generator&amp;theme=0" width="100%" height="520" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
+      </article>
+    </section>
+
+    <section id="soymr" class="section" aria-labelledby="soymrTitle">
+      <div class="section-head">
+        <p class="eyebrow">💜 De la casa</p>
+        <h2 id="soymrTitle">Lo que escucha SoyMr</h2>
+        <p>Dos playlists armadas por SoyMr: electro/tech house para prenderte y los esenciales de Post Malone.</p>
+      </div>
+      <div class="playlist-grid">
+        <article class="playlist-card">
+          <h3>⚡ This is Electro — mejorada</h3>
+          <p>Electro y tech house, versión mejorada y editable.</p>
+          <iframe title="This is Electro — mejorada en Spotify" src="https://open.spotify.com/embed/playlist/4YgdiKSy2eS6ajlU7ntlj8?utm_source=generator&amp;theme=0" width="100%" height="380" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
+          <a class="text-link" href="https://open.spotify.com/playlist/4YgdiKSy2eS6ajlU7ntlj8" target="_blank" rel="noopener noreferrer">Abrir en Spotify ↗</a>
+        </article>
+        <article class="playlist-card">
+          <h3>🌻 Post Malone — esenciales</h3>
+          <p>Las imprescindibles de Post Malone en una sola lista.</p>
+          <iframe title="Post Malone — esenciales en Spotify" src="https://open.spotify.com/embed/playlist/6zW1rJ7RJ3AXdePw82iqBt?utm_source=generator&amp;theme=0" width="100%" height="380" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
+          <a class="text-link" href="https://open.spotify.com/playlist/6zW1rJ7RJ3AXdePw82iqBt" target="_blank" rel="noopener noreferrer">Abrir en Spotify ↗</a>
+        </article>
+      </div>
+    </section>
+
+    <section id="personal" class="section personal" aria-labelledby="personalTitle">
+      <div class="section-head">
+        <p class="eyebrow">🎵 Tu apartado</p>
+        <h2 id="personalTitle">Mi Spotify</h2>
+        <p>Conecta tu cuenta para ver tus canciones y artistas más escuchados, y crear tu playlist del mes.</p>
+      </div>
+
+      <div id="personalNotice" class="notice" role="status" aria-live="polite" hidden></div>
+
+      <div id="disconnectedView" class="connect-card">
+        <div>
+          <h3>Tu top, sin vueltas</h3>
+          <ul class="check-list">
+            <li>Top de canciones y artistas: 4 semanas, 6 meses o todo el tiempo.</li>
+            <li>Playlist «Lo más escuchado» de tu mes, pública o privada, creada en tu cuenta.</li>
+            <li>Solo pedimos permiso para leer tu top y crear esa playlist. Nada más.</li>
+          </ul>
+          <p class="honest-note">⚠️ Por ahora Spotify limita esta app a pocas cuentas autorizadas. Si tu cuenta aún no está autorizada, pídele a SoyMr que te agregue.</p>
+        </div>
+        <button id="connectBtn" class="btn btn-green btn-big" type="button">Conectar con Spotify</button>
+      </div>
+
+      <div id="connectedView" hidden>
+        <div class="profile-bar">
+          <img id="profilePhoto" class="profile-photo" alt="" width="56" height="56" hidden>
+          <div class="profile-copy">
+            <p class="profile-label">Conectado como</p>
+            <h3 id="profileName">Tu cuenta de Spotify</h3>
+          </div>
+          <button id="logoutBtn" class="btn btn-ghost btn-small" type="button">Cerrar sesión</button>
+        </div>
+
+        <div class="range-row">
+          <span id="rangeLabel">Tu top de:</span>
+          <div class="tabs" role="tablist" aria-labelledby="rangeLabel">
+            <button class="tab is-active" type="button" role="tab" aria-selected="true" data-range="short_term">Últimas 4 semanas</button>
+            <button class="tab" type="button" role="tab" aria-selected="false" data-range="medium_term">6 meses</button>
+            <button class="tab" type="button" role="tab" aria-selected="false" data-range="long_term">Todo el tiempo</button>
+          </div>
+        </div>
+
+        <div id="genresWrap" hidden>
+          <h3 class="sub-title">Tus géneros de cabecera</h3>
+          <div id="genres" class="chips"></div>
+        </div>
+
+        <h3 class="sub-title">🔥 Tus canciones más escuchadas</h3>
+        <ol id="topTracks" class="track-list"></ol>
+        <p id="tracksEmpty" class="empty" hidden>Todavía no hay suficientes escuchas para armar tu top de canciones en este periodo.</p>
+
+        <h3 class="sub-title">⭐ Tus artistas más escuchados</h3>
+        <ol id="topArtists" class="artist-grid"></ol>
+        <p id="artistsEmpty" class="empty" hidden>Todavía no hay suficientes escuchas para armar tu top de artistas en este periodo.</p>
+
+        <article class="monthly-card" aria-labelledby="monthlyTitle">
+          <p class="eyebrow">📅 Playlist mensual</p>
+          <h3 id="monthlyTitle">Lo más escuchado de tu mes</h3>
+          <p id="monthlyCopy">Guardamos tus canciones más escuchadas de las últimas 4 semanas en una playlist nueva de tu cuenta.</p>
+
+          <fieldset class="visibility">
+            <legend>¿Cómo quieres la playlist?</legend>
+            <label><input type="radio" name="playlistVisibility" value="public" checked> 🌎 Pública <span>cualquiera con el enlace puede verla</span></label>
+            <label><input type="radio" name="playlistVisibility" value="private"> 🔒 Privada <span>solo tú la ves</span></label>
+          </fieldset>
+
+          <div id="playlistConfirm" class="confirm-box" hidden>
+            <p id="playlistConfirmText"></p>
+            <div class="confirm-actions">
+              <button id="confirmCreateBtn" class="btn btn-green" type="button">Sí, crearla</button>
+              <button id="cancelCreateBtn" class="btn btn-ghost" type="button">Cancelar</button>
+            </div>
+          </div>
+
+          <button id="createPlaylistBtn" class="btn btn-green btn-big" type="button">Crear mi playlist del mes</button>
+          <p id="playlistStatus" class="playlist-status" role="status" aria-live="polite"></p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p><strong>SoyMr Música</strong> · Hecho por SoyMr · <a href="https://soymr.fun" target="_blank" rel="noopener noreferrer">soymr.fun</a></p>
+    <p>Esta página no guarda tu cuenta ni tu música en ningún servidor de SoyMr: todo se pide directo a Spotify desde tu navegador. Spotify y sus portadas pertenecen a sus respectivos dueños.</p>
+  </footer>
+
+  <script src="config.js?v=20261228-1"></script>
+  <script src="script.js?v=20261228-1"></script>
+</body>
+</html>
