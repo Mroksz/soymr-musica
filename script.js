@@ -6,10 +6,11 @@
 
 const CLIENT_ID = String(window.ONDA_SPOTIFY_CLIENT_ID || "").trim();
 const REDIRECT_URI = location.origin + location.pathname;
-const SCOPES = "user-top-read playlist-modify-public playlist-modify-private";
+const SCOPES = "user-top-read playlist-modify-public playlist-modify-private ugc-image-upload";
 const AUTH_URL = "https://accounts.spotify.com/authorize";
 const TOKEN_URL = "https://accounts.spotify.com/api/token";
 const API_BASE = "https://api.spotify.com/v1";
+const AUTOMATIC_API_BASE = String(window.ONDA_AUTOMATIC_API_BASE || "").trim().replace(/\/+$/, "");
 
 const KEYS = {
   verifier: "onda-pkce-verifier",
@@ -17,6 +18,7 @@ const KEYS = {
   token: "onda-token",
   tokenExpiry: "onda-token-expiry",
   createdPlaylist: "onda-created-playlist",
+  tokenScope: "onda-token-scope",
   customClientId: "onda-custom-client-id",
   loginClientId: "onda-login-client-id"
 };
@@ -45,13 +47,58 @@ const els = {
   playlistConfirmText: document.getElementById("playlistConfirmText"),
   confirmCreateBtn: document.getElementById("confirmCreateBtn"),
   cancelCreateBtn: document.getElementById("cancelCreateBtn"),
-  playlistStatus: document.getElementById("playlistStatus")
+  playlistStatus: document.getElementById("playlistStatus"),
+  copyRedirectBtn: document.getElementById("copyRedirectBtn"),
+  copyRedirectStatus: document.getElementById("copyRedirectStatus"),
+  monthBanner: document.getElementById("monthBanner"),
+  monthBannerText: document.getElementById("monthBannerText"),
+  monthBannerBtn: document.getElementById("monthBannerBtn"),
+  personalMovement: document.getElementById("personalMovement"),
+  snapshotMovement: document.getElementById("snapshotMovement"),
+  deleteHistoryBtn: document.getElementById("deleteHistoryBtn"),
+  monthlyTitle: document.getElementById("monthlyTitle"),
+  coverWrap: document.getElementById("coverWrap"),
+  coverPreview: document.getElementById("coverPreview"),
+  coverDownload: document.getElementById("coverDownload"),
+  coverScopeNote: document.getElementById("coverScopeNote"),
+  automaticConsent: document.getElementById("automaticConsent"),
+  automaticOptInBtn: document.getElementById("automaticOptInBtn"),
+  automaticOptOutBtn: document.getElementById("automaticOptOutBtn"),
+  automaticStatus: document.getElementById("automaticStatus")
 };
 
 let currentRange = "short_term";
 let currentUserId = "";
 let creatingPlaylist = false;
 let pendingCreateAgain = false;
+let shortTracks = [];
+let shortArtists = [];
+let coverState = null; // { objectUrl, base64, filename }
+// Refresh token solo en memoria, solo tras el login, solo para enviarlo en el
+// opt-in automático con consentimiento explícito. Nunca se guarda ni se loguea.
+let pendingRefreshToken = "";
+
+const LOCAL_KEYS = {
+  snapshots: "onda-monthly-snapshots",
+  playlistRecords: "onda-playlist-records"
+};
+
+function readLocal(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch { return fallback; }
+}
+function writeLocal(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* sin almacenamiento: la página sigue funcionando */ }
+}
+function ownerKey() {
+  // Huella local de la cuenta (no el id ni el correo) para no mezclar historiales en un mismo navegador.
+  let hash = 5381;
+  const raw = String(currentUserId || "anon");
+  for (let i = 0; i < raw.length; i++) hash = ((hash << 5) + hash + raw.charCodeAt(i)) >>> 0;
+  return "u" + hash.toString(36);
+}
 
 /* ---------- utilidades seguras ---------- */
 
@@ -96,8 +143,23 @@ function monthLabel(date) {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
+const MONTH_NAMES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+function monthNameYear(date) {
+  return MONTH_NAMES[date.getMonth()] + " " + date.getFullYear();
+}
+function monthKeyOf(date) {
+  return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0");
+}
+/* En los primeros 10 días del mes, la playlist es la del mes que acaba de terminar
+   (Spotify entrega el top de ~4 semanas: ahí es cuando mejor representa ese mes).
+   El resto del mes, la playlist es la del mes en curso. */
+function targetPlaylistDate(now) {
+  const date = now || new Date();
+  if (date.getDate() <= 10) return new Date(date.getFullYear(), date.getMonth() - 1, 1);
+  return new Date(date.getFullYear(), date.getMonth(), 1);
+}
 function monthlyPlaylistName() {
-  return "Lo más escuchado — " + monthLabel(new Date());
+  return "ONDA · Lo más escuchado de " + monthNameYear(targetPlaylistDate());
 }
 
 /* ---------- PKCE ---------- */
@@ -158,7 +220,8 @@ function getToken() {
   return token;
 }
 
-function saveToken(token, expiresInSeconds) {
+function saveToken(token, expiresInSeconds, scope) {
+  if (typeof scope === "string") sessionStorage.setItem(KEYS.tokenScope, scope);
   sessionStorage.setItem(KEYS.token, token);
   const ttl = Number(expiresInSeconds) > 0 ? Number(expiresInSeconds) : 3600;
   sessionStorage.setItem(KEYS.tokenExpiry, String(Date.now() + (ttl - 60) * 1000));
@@ -167,6 +230,7 @@ function saveToken(token, expiresInSeconds) {
 function clearSession() {
   for (const key of Object.values(KEYS)) sessionStorage.removeItem(key);
   currentUserId = "";
+  pendingRefreshToken = "";
 }
 
 async function exchangeCode(code) {
@@ -189,7 +253,8 @@ async function exchangeCode(code) {
   if (!response.ok || !data.access_token) {
     throw new Error("token_exchange_failed");
   }
-  saveToken(data.access_token, data.expires_in);
+  saveToken(data.access_token, data.expires_in, data.scope);
+  pendingRefreshToken = typeof data.refresh_token === "string" ? data.refresh_token : "";
 }
 
 /* ---------- API de Spotify ---------- */
@@ -220,7 +285,7 @@ async function api(path, options) {
 function friendlyError(error) {
   const status = error && error.status;
   if (status === 403) {
-    return "Tu cuenta aún no está autorizada en la app de ONDA (Spotify la limita a 5 cuentas). Pídele a SoyMr que te agregue, o entra con tu propio Client ID en la opción avanzada de abajo 🙏";
+    return "Tu cuenta aún no está autorizada en la app de ONDA (Spotify la limita a 5 cuentas). Entra con tu propia app gratuita en la ruta «Soy nuevo» de abajo, o pídele a SoyMr que te agregue 🙏";
   }
   if (status === 401) {
     return "Tu sesión de Spotify venció. Conecta tu cuenta otra vez para seguir.";
@@ -417,6 +482,10 @@ async function loadTop() {
   ]);
   const tracks = Array.isArray(tracksData.items) ? tracksData.items : [];
   const artists = Array.isArray(artistsData.items) ? artistsData.items : [];
+  if (currentRange === "short_term") {
+    shortTracks = tracks;
+    shortArtists = artists;
+  }
   renderTracks(tracks);
   renderArtists(artists);
   renderGenres(artists);
@@ -435,12 +504,14 @@ async function loadPersonal() {
     els.profilePhoto.hidden = true;
     els.profilePhoto.removeAttribute("src");
   }
-  els.monthlyCopy.textContent =
-    "Guardamos tus canciones más escuchadas de las últimas 4 semanas en una playlist nueva llamada «" +
-    monthlyPlaylistName() + "» en tu cuenta.";
   setConnectedUi(true);
+  updateMonthlyUi();
   await loadTop();
   showCreatedPlaylistIfAny();
+  updateMonthBanner();
+  await loadMovement();
+  generateCoverPreview().catch(() => { /* la portada es un extra: si falla, la playlist sigue */ });
+  initAutomatic().catch(() => { /* el estado automático es un extra */ });
 }
 
 async function initPersonal() {
@@ -478,6 +549,253 @@ async function initPersonal() {
   }
 }
 
+
+/* ---------- tu movimiento + foto mensual local ---------- */
+
+function deltaChip(currentPos, previousPos, newLabel) {
+  const chip = document.createElement("span");
+  if (!previousPos) {
+    chip.className = "delta delta-new";
+    chip.textContent = newLabel || "NUEVO";
+    return chip;
+  }
+  const diff = previousPos - currentPos;
+  if (diff > 0) { chip.className = "delta delta-up"; chip.textContent = "▲ subió " + diff; }
+  else if (diff < 0) { chip.className = "delta delta-down"; chip.textContent = "▼ bajó " + Math.abs(diff); }
+  else { chip.className = "delta delta-same"; chip.textContent = "= igual"; }
+  return chip;
+}
+
+function movementRows(current, previous, previousLabel, newLabel) {
+  const list = document.createElement("ol");
+  list.className = "move-list move-list-compact";
+  const prevIndex = new Map();
+  previous.forEach((item, i) => { if (item && item.id) prevIndex.set(item.id, i + 1); });
+  current.slice(0, 10).forEach((item, i) => {
+    const row = document.createElement("li");
+    row.className = "move-row";
+    const pos = document.createElement("span");
+    pos.className = "rank-pos";
+    pos.textContent = String(i + 1);
+    const name = document.createElement("span");
+    name.className = "move-name";
+    name.textContent = item.name || "—";
+    row.append(pos, name);
+    const prevPos = item.id ? prevIndex.get(item.id) : undefined;
+    if (prevPos) {
+      const note = document.createElement("small");
+      note.className = "move-prev";
+      note.textContent = previousLabel + ": #" + prevPos;
+      row.append(note);
+    }
+    row.append(deltaChip(i + 1, prevPos, newLabel));
+    list.append(row);
+  });
+  return list;
+}
+
+function movementHeading(text) {
+  const h = document.createElement("h4");
+  h.className = "movement-heading";
+  h.textContent = text;
+  return h;
+}
+function movementNote(text) {
+  const p = document.createElement("p");
+  p.className = "movement-note";
+  p.textContent = text;
+  return p;
+}
+
+function slimTop(items, isTrack) {
+  return (Array.isArray(items) ? items : []).slice(0, 10)
+    .filter((item) => item && item.id && item.name)
+    .map((item) => isTrack
+      ? { id: item.id, name: item.name, artist: (item.artists && item.artists[0] && item.artists[0].name) || "" }
+      : { id: item.id, name: item.name });
+}
+
+async function loadMovement() {
+  // 4 semanas vs 6 meses
+  try {
+    if (!shortArtists.length) {
+      const [t, a] = await Promise.all([
+        api("/me/top/tracks?time_range=short_term&limit=20"),
+        api("/me/top/artists?time_range=short_term&limit=20")
+      ]);
+      shortTracks = Array.isArray(t.items) ? t.items : [];
+      shortArtists = Array.isArray(a.items) ? a.items : [];
+    }
+    const medium = await api("/me/top/artists?time_range=medium_term&limit=20");
+    const mediumArtists = Array.isArray(medium.items) ? medium.items : [];
+    els.personalMovement.replaceChildren();
+    if (!shortArtists.length) {
+      els.personalMovement.append(movementNote("Todavía no hay suficientes escuchas para ver tu movimiento. Escucha un poco más y vuelve 🎧"));
+    } else {
+      els.personalMovement.append(
+        movementHeading("Tus artistas: últimas 4 semanas vs 6 meses"),
+        movementRows(slimTop(shortArtists), slimTop(mediumArtists), "en 6 meses", "NUEVO EN TU TOP")
+      );
+      const shortIds = new Set(shortArtists.slice(0, 10).map((a) => a.id));
+      const dropped = mediumArtists.slice(0, 10).filter((a) => !shortIds.has(a.id)).map((a) => a.name).filter(Boolean);
+      if (dropped.length) {
+        els.personalMovement.append(movementNote("📉 Salieron de tu top reciente: " + dropped.join(" · ")));
+      }
+    }
+  } catch {
+    els.personalMovement.replaceChildren(movementNote("No pudimos cargar tu movimiento ahorita. Tu top sigue aquí abajo 👇"));
+  }
+
+  // Foto mensual local y comparación contra el mes guardado anterior
+  const all = readLocal(LOCAL_KEYS.snapshots, {});
+  const mine = (all && typeof all === "object" && all[ownerKey()]) || {};
+  const thisMonth = monthKeyOf(new Date());
+  const previousMonths = Object.keys(mine).filter((key) => key < thisMonth).sort();
+  const previousKey = previousMonths.length ? previousMonths[previousMonths.length - 1] : "";
+  const previous = previousKey ? mine[previousKey] : null;
+
+  els.snapshotMovement.replaceChildren();
+  if (previous && Array.isArray(previous.artists) && previous.artists.length && shortArtists.length) {
+    const prevDate = new Date(Number(previousKey.slice(0, 4)), Number(previousKey.slice(5, 7)) - 1, 1);
+    els.snapshotMovement.append(
+      movementHeading("Contra tu foto guardada de " + monthNameYear(prevDate)),
+      movementRows(slimTop(shortArtists), previous.artists, "ese mes", "NUEVO")
+    );
+  } else {
+    els.snapshotMovement.append(movementNote(
+      "📸 Guardamos tu foto de este mes en este dispositivo. El próximo mes que entres, aquí verás quién subió y quién bajó contra esta foto."
+    ));
+  }
+  if (shortArtists.length || shortTracks.length) {
+    mine[thisMonth] = {
+      month: thisMonth,
+      artists: slimTop(shortArtists),
+      tracks: slimTop(shortTracks, true),
+      savedAt: new Date().toISOString()
+    };
+    all[ownerKey()] = mine;
+    writeLocal(LOCAL_KEYS.snapshots, all);
+  }
+}
+
+/* ---------- portada generada (canvas 1000×1000, JPEG <256 KB) ---------- */
+
+function fitFont(ctx, text, maxWidth, baseSize, weight) {
+  let size = baseSize;
+  while (size > 28) {
+    ctx.font = weight + " " + size + "px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+    if (ctx.measureText(text).width <= maxWidth) break;
+    size -= 6;
+  }
+  return size;
+}
+
+function drawCover(artistName, trackName, monthText) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1000;
+  canvas.height = 1000;
+  const ctx = canvas.getContext("2d");
+  const grad = ctx.createLinearGradient(0, 0, 1000, 1000);
+  grad.addColorStop(0, "#0b0f0c");
+  grad.addColorStop(0.55, "#0f3d22");
+  grad.addColorStop(1, "#3b1454");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1000, 1000);
+  // Ondas
+  const waveColors = ["rgba(30,215,96,.55)", "rgba(126,231,135,.4)", "rgba(168,85,247,.45)", "rgba(236,72,153,.35)"];
+  waveColors.forEach((color, i) => {
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 10 - i;
+    const baseY = 640 + i * 70;
+    for (let x = 0; x <= 1000; x += 8) {
+      const y = baseY + Math.sin((x / 1000) * Math.PI * 3 + i * 1.3) * 46;
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  });
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#1ed760";
+  ctx.font = "900 92px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+  ctx.fillText("ONDA", 72, 150);
+  ctx.fillStyle = "#f4f7f4";
+  fitFont(ctx, monthText, 856, 64, "800");
+  ctx.fillText(monthText, 72, 238);
+  ctx.fillStyle = "rgba(244,247,244,.75)";
+  ctx.font = "700 34px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+  ctx.fillText("LO MÁS ESCUCHADO DE", 72, 330);
+  ctx.fillStyle = "#ffffff";
+  fitFont(ctx, artistName, 856, 104, "900");
+  ctx.fillText(artistName, 72, 448);
+  ctx.fillStyle = "rgba(244,247,244,.85)";
+  const trackLabel = "🔥 " + trackName;
+  fitFont(ctx, trackLabel, 856, 52, "700");
+  ctx.fillText(trackLabel, 72, 536);
+  ctx.fillStyle = "rgba(244,247,244,.65)";
+  ctx.font = "600 32px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+  ctx.fillText("onda.soymr.fun", 72, 936);
+  return canvas;
+}
+
+function canvasToJpeg(canvas, quality) {
+  return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+}
+
+async function blobToBase64(blob) {
+  const buffer = await blob.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  const chunk = 32768;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+async function generateCoverPreview() {
+  const artistName = (shortArtists[0] && shortArtists[0].name) ||
+    (shortTracks[0] && shortTracks[0].artists && shortTracks[0].artists[0] && shortTracks[0].artists[0].name) || "";
+  const trackName = (shortTracks[0] && shortTracks[0].name) || "";
+  if (!artistName || !trackName) {
+    els.coverWrap.hidden = true;
+    coverState = null;
+    return null;
+  }
+  const target = targetPlaylistDate();
+  const canvas = drawCover(artistName, trackName, monthNameYear(target));
+  let blob = null;
+  for (const quality of [0.9, 0.82, 0.74, 0.66, 0.58]) {
+    blob = await canvasToJpeg(canvas, quality);
+    // Spotify: payload base64 máximo 256 KB → el JPEG debe quedar debajo de ~190 KB.
+    if (blob && blob.size < 190 * 1024) break;
+  }
+  if (!blob) return null;
+  const base64 = await blobToBase64(blob);
+  if (coverState && coverState.objectUrl) URL.revokeObjectURL(coverState.objectUrl);
+  const objectUrl = URL.createObjectURL(blob);
+  coverState = { objectUrl, base64, filename: "onda-" + monthKeyOf(target) + ".jpg" };
+  els.coverPreview.src = objectUrl;
+  els.coverDownload.href = objectUrl;
+  els.coverDownload.download = coverState.filename;
+  els.coverWrap.hidden = false;
+  const scope = sessionStorage.getItem(KEYS.tokenScope) || "";
+  els.coverScopeNote.hidden = scope.includes("ugc-image-upload");
+  return coverState;
+}
+
+async function uploadCover(playlistId) {
+  const cover = coverState || (await generateCoverPreview());
+  if (!cover) throw new Error("cover_unavailable");
+  const token = getToken();
+  if (!token) throw new SpotifyError(401);
+  const response = await fetch(API_BASE + "/playlists/" + encodeURIComponent(playlistId) + "/images", {
+    method: "PUT",
+    headers: { Authorization: "Bearer " + token, "Content-Type": "image/jpeg" },
+    body: cover.base64
+  });
+  if (!response.ok) throw new SpotifyError(response.status);
+}
+
 /* ---------- playlist mensual ---------- */
 
 function selectedVisibility() {
@@ -486,15 +804,43 @@ function selectedVisibility() {
 }
 
 function createdPlaylistRecord() {
-  try {
-    const raw = sessionStorage.getItem(KEYS.createdPlaylist);
-    if (!raw) return null;
-    const record = JSON.parse(raw);
-    if (!record || record.userId !== currentUserId || record.month !== monthLabel(new Date())) return null;
-    return record;
-  } catch {
-    return null;
+  const records = readLocal(LOCAL_KEYS.playlistRecords, {});
+  const record = records && records[ownerKey() + ":" + monthKeyOf(targetPlaylistDate())];
+  return record && record.name ? record : null;
+}
+
+function saveCreatedPlaylistRecord(name, url) {
+  const records = readLocal(LOCAL_KEYS.playlistRecords, {});
+  records[ownerKey() + ":" + monthKeyOf(targetPlaylistDate())] = {
+    name, url, createdAt: new Date().toISOString()
+  };
+  writeLocal(LOCAL_KEYS.playlistRecords, records);
+}
+
+function updateMonthlyUi() {
+  const target = targetPlaylistDate();
+  const label = monthNameYear(target);
+  els.monthlyTitle.textContent = "Lo más escuchado de " + label;
+  els.monthlyCopy.textContent =
+    "Creamos «" + monthlyPlaylistName() + "» en tu cuenta con tus canciones más escuchadas de las últimas ~4 semanas, y le subimos la portada generada.";
+  els.createPlaylistBtn.textContent = createdPlaylistRecord()
+    ? "Crear otra playlist de " + label
+    : "Crear mi playlist de " + label;
+}
+
+function updateMonthBanner() {
+  const now = new Date();
+  const isNewMonthWindow = now.getDate() <= 10;
+  if (!isNewMonthWindow || createdPlaylistRecord()) {
+    els.monthBanner.hidden = true;
+    return;
   }
+  const target = targetPlaylistDate(now);
+  const currentMonth = MONTH_NAMES[now.getMonth()];
+  els.monthBannerText.textContent =
+    "📅 Ya es " + currentMonth + ": tu playlist de " + monthNameYear(target) + " está lista para crear.";
+  els.monthBannerBtn.textContent = "Crear la de " + MONTH_NAMES[target.getMonth()];
+  els.monthBanner.hidden = false;
 }
 
 function showPlaylistStatus(message, playlistUrl) {
@@ -506,10 +852,10 @@ function showPlaylistStatus(message, playlistUrl) {
 
 function showCreatedPlaylistIfAny() {
   const record = createdPlaylistRecord();
+  updateMonthlyUi();
   if (!record) return;
-  els.createPlaylistBtn.textContent = "Crear otra playlist del mes";
   showPlaylistStatus(
-    "Ya creaste tu playlist de este mes en esta sesión («" + record.name + "»). Si quieres, puedes crear otra.",
+    "Ya creaste tu playlist de " + monthNameYear(targetPlaylistDate()) + " («" + record.name + "»). Si quieres, puedes crear otra.",
     record.url
   );
 }
@@ -520,9 +866,9 @@ function askCreateConfirmation() {
   pendingCreateAgain = Boolean(record);
   const visibility = selectedVisibility() === "public" ? "pública 🌎" : "privada 🔒";
   els.playlistConfirmText.textContent =
-    (record ? "Ya tienes una playlist de este mes creada en esta sesión. " : "") +
+    (record ? "Ya tienes creada la playlist de " + monthNameYear(targetPlaylistDate()) + ". " : "") +
     "¿Creamos «" + monthlyPlaylistName() + "» como playlist " + visibility +
-    " en tu cuenta de Spotify, con tus canciones más escuchadas de las últimas 4 semanas?";
+    " en tu cuenta de Spotify, con tus canciones más escuchadas de las últimas ~4 semanas y su portada generada?";
   els.playlistConfirm.hidden = false;
   els.confirmCreateBtn.focus();
 }
@@ -535,13 +881,16 @@ async function createMonthlyPlaylist() {
   showPlaylistStatus("Creando tu playlist… 🎵", "");
   try {
     const top = await api("/me/top/tracks?time_range=short_term&limit=30");
-    const uris = (Array.isArray(top.items) ? top.items : [])
+    const topTracks = Array.isArray(top.items) ? top.items : [];
+    const uris = topTracks
       .map((track) => track && track.uri)
       .filter((uri) => typeof uri === "string" && uri.startsWith("spotify:track:"));
     if (!uris.length) {
-      showPlaylistStatus("Todavía no hay suficientes escuchas este mes para armar tu playlist. Escucha un poco más y vuelve 🎧", "");
+      showPlaylistStatus("Todavía no hay suficientes escuchas para armar tu playlist. Escucha un poco más y vuelve 🎧", "");
       return;
     }
+    shortTracks = topTracks;
+    await generateCoverPreview().catch(() => null);
 
     const name = monthlyPlaylistName();
     const playlist = await api("/me/playlists", {
@@ -549,26 +898,48 @@ async function createMonthlyPlaylist() {
       body: {
         name,
         public: selectedVisibility() === "public",
-        description: "Mi top del mes, creado en onda.soymr.fun"
+        description: "Mi top de " + monthNameYear(targetPlaylistDate()) + ", creado en onda.soymr.fun"
       }
     });
     if (!playlist.id) throw new Error("playlist_create_failed");
-
-    await api("/playlists/" + encodeURIComponent(playlist.id) + "/tracks", {
-      method: "POST",
-      body: { uris }
-    });
-
     const url = safeSpotifyUrl(playlist.external_urls && playlist.external_urls.spotify);
-    sessionStorage.setItem(KEYS.createdPlaylist, JSON.stringify({
-      userId: currentUserId,
-      month: monthLabel(new Date()),
-      name,
-      url,
-      again: pendingCreateAgain
-    }));
-    els.createPlaylistBtn.textContent = "Crear otra playlist del mes";
-    showPlaylistStatus("✅ ¡Playlist creada! «" + name + "» ya está en tu Spotify con " + uris.length + " canciones.", url);
+
+    // Endpoint vigente desde febrero 2026: /items. Fallback a /tracks solo si el
+    // primero responde 404/403 sin haber agregado nada (nunca se duplica).
+    try {
+      await api("/playlists/" + encodeURIComponent(playlist.id) + "/items", {
+        method: "POST",
+        body: { uris }
+      });
+    } catch (addError) {
+      if (addError && (addError.status === 404 || addError.status === 403)) {
+        try {
+          await api("/playlists/" + encodeURIComponent(playlist.id) + "/tracks", {
+            method: "POST",
+            body: { uris }
+          });
+        } catch {
+          showPlaylistStatus("La playlist «" + name + "» se creó, pero Spotify no dejó agregar las canciones. Quedó vacía en tu cuenta; inténtalo de nuevo en un rato.", url);
+          return;
+        }
+      } else {
+        showPlaylistStatus("La playlist «" + name + "» se creó, pero no pudimos agregar las canciones. Quedó vacía en tu cuenta; inténtalo de nuevo en un rato.", url);
+        return;
+      }
+    }
+
+    saveCreatedPlaylistRecord(name, url);
+    updateMonthlyUi();
+    updateMonthBanner();
+
+    let coverMessage = "";
+    try {
+      await uploadCover(playlist.id);
+      coverMessage = " Con su portada generada 🎨";
+    } catch {
+      coverMessage = " La portada no se pudo subir (puede ser que tu sesión sea de antes de este permiso: reconecta tu Spotify), pero la playlist quedó creada. Descarga la portada de arriba y súbela a mano si quieres.";
+    }
+    showPlaylistStatus("✅ ¡Playlist creada! «" + name + "» ya está en tu Spotify con " + uris.length + " canciones." + coverMessage, url);
   } catch (error) {
     if (error && error.status === 401) {
       clearSession();
@@ -580,6 +951,107 @@ async function createMonthlyPlaylist() {
     els.confirmCreateBtn.disabled = false;
     els.createPlaylistBtn.disabled = false;
     els.playlistConfirm.hidden = true;
+  }
+}
+
+
+/* ---------- playlist automática (backend Cloudflare, contrato /v1/automatic) ---------- */
+
+function setAutomaticStatus(message, playlistUrl) {
+  els.automaticStatus.replaceChildren();
+  els.automaticStatus.append(document.createTextNode(message));
+  const link = spotifyLink(playlistUrl, " Abrir la última playlist ↗");
+  if (link) els.automaticStatus.append(link);
+}
+
+function renderAutomaticState(state) {
+  if (!AUTOMATIC_API_BASE) {
+    els.automaticOptInBtn.disabled = true;
+    els.automaticOptInBtn.textContent = "Automática: activándose";
+    els.automaticOptOutBtn.hidden = true;
+    setAutomaticStatus("El motor automático se está activando. Mientras tanto, el aviso de inicio de mes te deja la playlist a un toque.", "");
+    return;
+  }
+  const enabled = Boolean(state && state.enabled);
+  els.automaticOptOutBtn.hidden = !enabled;
+  els.automaticOptInBtn.disabled = enabled || !els.automaticConsent.checked;
+  els.automaticOptInBtn.textContent = enabled ? "Automática activa ✅" : "Activar automática";
+  if (enabled) {
+    const last = state.lastPlaylist && state.lastPlaylist.month
+      ? " Última creada: " + state.lastPlaylist.month + "."
+      : "";
+    const next = state.nextRun ? " Próxima: " + state.nextRun + "." : "";
+    setAutomaticStatus("Tu playlist se crea sola a inicio de mes." + last + next,
+      state.lastPlaylist && state.lastPlaylist.url);
+  } else if (!pendingRefreshToken) {
+    setAutomaticStatus("Para activarla, cierra sesión y vuelve a conectar tu Spotify: la autorización que se guarda cifrada solo se entrega en ese momento.", "");
+  } else {
+    setAutomaticStatus("Marca la casilla y toca «Activar automática».", "");
+  }
+}
+
+async function automaticApi(path, method, body) {
+  const token = getToken();
+  if (!token) throw new SpotifyError(401);
+  const response = await fetch(AUTOMATIC_API_BASE + path, {
+    method,
+    headers: {
+      Authorization: "Bearer " + token,
+      ...(body ? { "Content-Type": "application/json" } : {})
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (!response.ok) throw new SpotifyError(response.status);
+  return response.json().catch(() => ({}));
+}
+
+async function initAutomatic() {
+  if (!AUTOMATIC_API_BASE) {
+    renderAutomaticState(null);
+    return;
+  }
+  try {
+    renderAutomaticState(await automaticApi("/v1/automatic/status", "GET"));
+  } catch {
+    renderAutomaticState(null);
+    setAutomaticStatus("No pudimos consultar el estado de la automática ahorita.", "");
+  }
+}
+
+async function automaticOptIn() {
+  if (!AUTOMATIC_API_BASE || !els.automaticConsent.checked) return;
+  if (!pendingRefreshToken) {
+    setAutomaticStatus("Para activarla, cierra sesión y vuelve a conectar tu Spotify: la autorización que se guarda cifrada solo se entrega en ese momento.", "");
+    return;
+  }
+  els.automaticOptInBtn.disabled = true;
+  setAutomaticStatus("Activando tu automática…", "");
+  try {
+    await automaticApi("/v1/automatic/opt-in", "POST", {
+      refreshToken: pendingRefreshToken,
+      clientId: sessionStorage.getItem(KEYS.loginClientId) || CLIENT_ID,
+      visibility: selectedVisibility()
+    });
+    pendingRefreshToken = "";
+    await initAutomatic();
+  } catch (error) {
+    els.automaticOptInBtn.disabled = false;
+    setAutomaticStatus("No se pudo activar la automática. " + friendlyError(error), "");
+  }
+}
+
+async function automaticOptOut() {
+  els.automaticOptOutBtn.disabled = true;
+  setAutomaticStatus("Desactivando y borrando tus datos del servidor…", "");
+  try {
+    await automaticApi("/v1/automatic/opt-out", "DELETE");
+    els.automaticConsent.checked = false;
+    renderAutomaticState({ enabled: false });
+    setAutomaticStatus("Automática desactivada y tus datos borrados del servidor. El aviso de inicio de mes sigue aquí para crearla a un toque.", "");
+  } catch (error) {
+    setAutomaticStatus("No se pudo desactivar. " + friendlyError(error), "");
+  } finally {
+    els.automaticOptOutBtn.disabled = false;
   }
 }
 
@@ -599,6 +1071,46 @@ document.querySelectorAll("[data-chart-tab]").forEach((tab) => {
     });
   });
 });
+
+document.querySelectorAll("[data-year-tab]").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll("[data-year-tab]").forEach((other) => {
+      const active = other === tab;
+      other.classList.toggle("is-active", active);
+      other.setAttribute("aria-selected", String(active));
+    });
+    document.querySelectorAll("[data-year-panel]").forEach((panel) => {
+      const active = panel.dataset.yearPanel === tab.dataset.yearTab;
+      panel.classList.toggle("is-active", active);
+      panel.hidden = !active;
+    });
+  });
+});
+
+if (els.copyRedirectBtn) {
+  els.copyRedirectBtn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText("https://onda.soymr.fun/");
+      els.copyRedirectStatus.textContent = "✅ Copiada. Pégala tal cual en Redirect URIs.";
+    } catch {
+      els.copyRedirectStatus.textContent = "Cópiala a mano: https://onda.soymr.fun/ (con la diagonal final).";
+    }
+  });
+}
+if (els.monthBannerBtn) {
+  els.monthBannerBtn.addEventListener("click", () => {
+    document.getElementById("monthlyCard").scrollIntoView({ behavior: "smooth" });
+    askCreateConfirmation();
+  });
+}
+if (els.deleteHistoryBtn) {
+  els.deleteHistoryBtn.addEventListener("click", () => {
+    const all = readLocal(LOCAL_KEYS.snapshots, {});
+    delete all[ownerKey()];
+    writeLocal(LOCAL_KEYS.snapshots, all);
+    els.snapshotMovement.replaceChildren(movementNote("🗑️ Historial local borrado de este dispositivo. La próxima vez que entres empezamos una foto nueva."));
+  });
+}
 
 document.querySelectorAll("[data-range]").forEach((tab) => {
   tab.addEventListener("click", async () => {
@@ -647,10 +1159,17 @@ els.logoutBtn.addEventListener("click", () => {
   clearSession();
   setConnectedUi(false);
   els.playlistStatus.replaceChildren();
+  els.monthBanner.hidden = true;
   els.createPlaylistBtn.textContent = "Crear mi playlist del mes";
   showNotice("Sesión cerrada. Tu Spotify ya no está conectado en esta pestaña.", false);
 });
 els.createPlaylistBtn.addEventListener("click", askCreateConfirmation);
+if (els.automaticConsent) {
+  els.automaticConsent.addEventListener("change", () => { initAutomatic().catch(() => {}); });
+  els.automaticOptInBtn.addEventListener("click", () => { automaticOptIn(); });
+  els.automaticOptOutBtn.addEventListener("click", () => { automaticOptOut(); });
+  if (!AUTOMATIC_API_BASE) renderAutomaticState(null);
+}
 els.cancelCreateBtn.addEventListener("click", () => { els.playlistConfirm.hidden = true; });
 els.confirmCreateBtn.addEventListener("click", () => { createMonthlyPlaylist(); });
 
